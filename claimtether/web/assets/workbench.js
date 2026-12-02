@@ -180,3 +180,152 @@ onSubmit(byId("resume-form"), async (data) => {
     byId("source").value = doc.source;
     update(doc);
 });
+
+// -- Correction impact list -------------------------------------------------
+
+const impactBadgeClass = {
+    unchanged: "badge badge-ok",
+    moved: "badge badge-warn",
+    basis_changed: "badge badge-block",
+    manual_location: "badge badge-block",
+};
+
+function impactText(label, value) {
+    const line = node("p");
+    const strong = node("strong", label + "：");
+    line.append(strong, document.createTextNode(value ?? ""));
+    return line;
+}
+
+function impactCitationLine(citation) {
+    const line = node("p", citation.key + " [" + citation.start + ", " + citation.end + ") · 效应 " +
+        citation.effect + " " + citation.unit + " · " + citation.quote);
+    return line;
+}
+
+function renderImpact(report) {
+    const host = byId("impact-report");
+    host.replaceChildren();
+    const summary = report.summary;
+    const summaryLine = node("p", "扫描已发审阅 " + summary.reviews_scanned + " 份，命中原审引文 " +
+        summary.items_total + " 条：结论依据改变 " + summary.basis_changed_citations +
+        "、仅位置变动 " + summary.moved_citations + "、原文一致 " + summary.unchanged_citations +
+        "、待人工定位 " + summary.manual_location_citations + "。");
+    host.append(summaryLine);
+
+    if (summary.claims_to_recheck.length) {
+        const queue = node("div");
+        queue.className = "impact-queue";
+        queue.append(node("h4", "需要重新核对的已审声明（" + summary.claims_to_recheck.length + "）"));
+        const ul = node("ul");
+        for (const claim of summary.claims_to_recheck) {
+            const li = node("li");
+            li.append(node("strong", claim.claim_key + " · " + claim.claim_text));
+            li.append(node("small", " 涉及审阅：" + claim.review_ids.map((id) => id.slice(0, 8)).join("、")));
+            ul.append(li);
+        }
+        queue.append(ul);
+        host.append(queue);
+    }
+
+    const list = node("ul");
+    list.className = "impact-items";
+    for (const item of report.items) {
+        const card = node("li");
+        card.className = "impact-item impact-" + item.disposition;
+        const head = node("div");
+        head.className = "impact-head";
+        const badge = node("span", item.disposition_label);
+        badge.className = impactBadgeClass[item.disposition] || "badge";
+        head.append(badge, node("span", "审阅 " + item.review_id.slice(0, 8) +
+            " · 裁决 " + (verdicts[item.verdict] || item.verdict)));
+        const exportLink = node("a", "回看原审阅记录（含原引文与版次）");
+        exportLink.href = item.review_export_url;
+        exportLink.target = "_blank";
+        head.append(exportLink);
+        card.append(head);
+
+        card.append(impactText("被更正行", item.correction.study + "/" + item.correction.edition +
+            "/" + item.correction.row + "（" + item.correction.id + "）"));
+        if (item.effect_change) {
+            card.append(impactText("改写效应值", item.effect_change.old_effect + " → " +
+                item.effect_change.new_effect + " " + (item.effect_change.new_unit || "")));
+        } else {
+            const oldValue = item.correction.old_effect ?? "—";
+            card.append(impactText("改写效应值", oldValue + " → " +
+                item.correction.new_effect + " " + (item.correction.unit || "")));
+        }
+        card.append(impactText("声明", item.claim.text));
+        const original = node("details");
+        original.open = item.requires_recheck;
+        original.append(node("summary", "原审阅具体引文（" + item.original_citation.key + "）"));
+        original.append(impactCitationLine(item.original_citation));
+        original.append(node("small", "原文段落 SHA-256：" + item.original_citation.passage_sha256));
+        card.append(original);
+
+        if (item.original_relation && item.new_relation && item.original_relation !== item.new_relation) {
+            card.append(impactText("范围核验关系变化", relations[item.original_relation] + " → " +
+                relations[item.new_relation] + "（更正后重算）"));
+        } else if (item.new_relation) {
+            card.append(impactText("更正后范围核验关系", relations[item.new_relation]));
+        }
+
+        if (item.reanchored && item.disposition !== "unchanged") {
+            const re = node("details");
+            re.append(node("summary", "更正后定位（" + item.reanchored.key + " [" +
+                item.reanchored.start + ", " + item.reanchored.end + ")）"));
+            re.append(impactCitationLine(item.reanchored));
+            card.append(re);
+        }
+        if (item.ambiguous_matches && item.ambiguous_matches.length) {
+            const amb = node("div");
+            amb.className = "impact-ambiguous";
+            amb.append(node("p", "在更正后原文中找到 " + item.ambiguous_matches.length +
+                " 处无法唯一区分的引文位置，须人工定位："));
+            for (const candidate of item.ambiguous_matches) {
+                amb.append(impactCitationLine(candidate));
+            }
+            card.append(amb);
+        }
+        card.append(node("p", item.requires_recheck
+            ? "该引文已不能作为新签审依据；请按更正后原文重新检索核验。已发审阅仍可经上方链接按原引用回看。"
+            : "引文文字与含义未变（仅位置可能移动），仍可作为已审依据，建议在记录中补登新位置。"));
+        list.append(card);
+    }
+    host.append(list);
+}
+
+async function readJsonFile(input) {
+    const file = input.files[0];
+    if (!file) throw new Error("请选择 JSON 文件");
+    return JSON.parse(await file.text());
+}
+
+byId("impact-package-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const status = byId("status");
+    status.textContent = "正在分析更正包…";
+    try {
+        const corpusData = await readJsonFile(byId("impact-corpus-file"));
+        const noticesData = await readJsonFile(byId("impact-notices-file"));
+        const corrections = Array.isArray(noticesData)
+            ? noticesData
+            : (noticesData.corrections || noticesData.notices || [noticesData]);
+        const report = await request("/api/impact", { corpus: corpusData, corrections });
+        renderImpact(report);
+        status.textContent = "更正影响清单已生成";
+    } catch (error) {
+        status.textContent = error.message;
+    }
+});
+
+byId("impact-server-btn").addEventListener("click", async () => {
+    const status = byId("status");
+    status.textContent = "正在读取服务端更正记录…";
+    try {
+        renderImpact(await request("/api/impact"));
+        status.textContent = "已载入服务端更正影响清单";
+    } catch (error) {
+        status.textContent = error.message;
+    }
+});

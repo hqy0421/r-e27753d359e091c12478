@@ -1,0 +1,15 @@
+{
+  "corrections": [
+    {
+      "id": "stonewalk-journal-adult-row-corr-1",
+      "study": "stonewalk",
+      "edition": "journal",
+      "row": "adult",
+      "old_effect": "0.8",
+      "new_effect": "2.1",
+      "unit": "c",
+      "issued": "2026-12-03",
+      "note": "刊行版表中成人步道午间路表降温数据行更正：探头复核并重算后，效应值由 0.8°C 改写为 2.1°C；同版学校亚组引文仅随排版移动位置，文字与含义不变。"
+    }
+  ]
+}

@@ -21,3 +21,21 @@ li label { display: inline; }
 a { color: #174d3e; }
 small { color: #476056; }
 #status { overflow-wrap: anywhere; }
+#impact-section { margin-bottom: 1.5rem; }
+#impact-report h4 { margin-bottom: .35rem; }
+.badge { display: inline-block; border-radius: 999px; padding: .15rem .65rem; font-size: .85rem; font-weight: 600; white-space: nowrap; }
+.badge-ok { background: #dcefe4; color: #1c594b; border: 1px solid #9cc7b2; }
+.badge-warn { background: #f6ecd2; color: #7a5a12; border: 1px solid #d9c08a; }
+.badge-block { background: #f7ddd8; color: #8a2c1d; border: 1px solid #dfa79c; }
+.impact-queue { background: #f3f0e4; border: 1px solid #d9cfaa; border-radius: .35rem; padding: .75rem 1rem; margin: .75rem 0; }
+.impact-items { list-style: none; padding: 0; margin: 0; }
+.impact-item { border: 1px solid #cbd6ce; border-left-width: 5px; border-radius: .35rem; padding: .85rem 1rem; margin-bottom: .85rem; background: #fffefa; }
+.impact-item.impact-basis_changed, .impact-item.impact-manual_location { border-left-color: #b3402c; }
+.impact-item.impact-moved { border-left-color: #c79a2e; }
+.impact-item.impact-unchanged { border-left-color: #4d8a6d; }
+.impact-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; margin-bottom: .4rem; }
+.impact-head a { margin-left: auto; font-size: .92rem; }
+.impact-item p { margin: .3rem 0; }
+.impact-item details { margin: .3rem 0; }
+.impact-ambiguous { background: #fdf1ee; border: 1px solid #e3b7ad; border-radius: .25rem; padding: .5rem .75rem; margin-top: .4rem; }
+.impact-ambiguous p { margin: .2rem 0; }

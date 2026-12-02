@@ -24,6 +24,21 @@
 </form>
 </section>
 <p id="status" role="status" aria-live="polite"></p>
+<section id="impact-section" aria-labelledby="impact-title">
+<h2 id="impact-title">论文更正影响清单</h2>
+<p>论文更正表中数据行后，扫描本工作台 SQLite 中全部已发审阅，把更正行与改写效应值逐条指回原审阅的具体引文；位置变动但含义未变的引文仍可作依据，无法唯一对应的引文标为待人工定位。</p>
+<form id="impact-package-form">
+<div class="layout">
+<label>更正后语料（studies.json）
+<input type="file" id="impact-corpus-file" accept=".json,application/json" required></label>
+<label>更正通知（corrections.json）
+<input type="file" id="impact-notices-file" accept=".json,application/json" required></label>
+</div>
+<button type="submit">分析更正包</button>
+<button type="button" id="impact-server-btn">读取服务端已登记更正</button>
+</form>
+<div id="impact-report" aria-live="polite"></div>
+</section>
 <section id="workspace" hidden aria-labelledby="workspace-title">
 <h2 id="workspace-title">证据工作台</h2>
 <div id="claims"></div>
